@@ -1,0 +1,4 @@
+fastapi==0.137.2
+fastmcp==4.2.0
+httpx2>=2.5,<3
+uvicorn>=0.35,<1

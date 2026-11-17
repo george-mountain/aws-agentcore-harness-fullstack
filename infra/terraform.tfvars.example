@@ -1,0 +1,46 @@
+aws_region = "us-east-1"
+name       = "harness_studio"
+model_id   = "us.amazon.nova-2-lite-v1:0"
+# caller_role_name = "YourExistingApplicationRole"
+# create_host = true
+# vpc_id = "vpc-..."
+# public_subnet_id = "subnet-..."
+# publish_https = false
+
+
+enable_web_search        = true
+enable_web_answer        = true
+enable_browser           = true
+enable_browser_recording = true
+enable_code_interpreter  = true
+enable_lab_skill         = true
+allow_all_tools          = true
+lab_force_destroy        = true
+log_retention_days       = 7
+
+mcp_servers = {
+  aws_knowledge = { url = "https://knowledge-mcp.global.api.aws" }
+  deepwiki      = { url = "https://mcp.deepwiki.com/mcp" }
+}
+
+memory_options = {
+  enabled     = true
+  expiry_days = 7
+  strategies  = ["SEMANTIC", "SUMMARIZATION", "USER_PREFERENCE", "EPISODIC"]
+}
+
+execution_limits = {
+  max_iterations       = 40
+  max_tokens           = 90000
+  timeout_seconds      = 900
+  idle_session_seconds = 900
+  session_max_seconds  = 3600
+}
+
+truncation_options = {
+  strategy                 = "summarization"
+  preserve_recent_messages = 10
+  summary_ratio            = 0.3
+}
+
+nova_reasoning_effort = "medium"

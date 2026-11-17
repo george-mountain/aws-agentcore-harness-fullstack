@@ -1,0 +1,18 @@
+# Optional developer profile mounts. Files must be readable by container UID 10001.
+# Prefer compose.aws-credentials.yaml when your host file ownership differs.
+services:
+  backend:
+    environment:
+      AWS_PROFILE: ${AWS_PROFILE:-default}
+      AWS_SDK_LOAD_CONFIG: '1'
+      HOME: /home/app
+      AWS_CONFIG_FILE: /home/app/.aws/config
+      AWS_SHARED_CREDENTIALS_FILE: /home/app/.aws/credentials
+    volumes:
+      - ${AWS_CONFIG_DIR:?Set AWS_CONFIG_DIR to your absolute .aws directory}:/home/app/.aws:ro
+  terraform:
+    environment:
+      AWS_PROFILE: ${AWS_PROFILE:-default}
+      AWS_SDK_LOAD_CONFIG: '1'
+    volumes:
+      - ${AWS_CONFIG_DIR:?Set AWS_CONFIG_DIR to your absolute .aws directory}:/root/.aws:ro

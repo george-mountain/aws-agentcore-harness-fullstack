@@ -1,0 +1,6 @@
+{$APP_DOMAIN} {
+    reverse_proxy frontend:80 {
+        flush_interval -1
+    }
+    header Strict-Transport-Security "max-age=31536000"
+}

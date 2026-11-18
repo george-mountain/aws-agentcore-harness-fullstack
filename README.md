@@ -6,6 +6,79 @@ An end-to-end learning application built on **AWS Bedrock AgentCore Managed Harn
 - Web search, remote MCP servers, Browser, Code Interpreter, skills, and managed memory.
 - Image/file uploads, clipboard image paste, and generated-file downloads.
 
+## Architecture
+
+AWS mode is shown below. In local demo mode, a simulated Harness replaces AWS execution. Dashed connections represent configuration and permissions.
+
+### Application and agent
+
+```mermaid
+flowchart TB
+    UI["Browser<br/>React + TypeScript"]
+
+    subgraph APP["Application — Docker Compose"]
+        WEB["Nginx<br/>Frontend assets and API proxy"]
+        API["FastAPI<br/>Authentication, run worker, inline tools"]
+        DB[("PostgreSQL<br/>Users, orders, conversations, run events,<br/>uploads and captured files")]
+        WEB <-->|"API requests and streamed events"| API
+        API <-->|"Persist and retrieve"| DB
+    end
+
+    subgraph AWS["AWS managed services"]
+        HARNESS["AgentCore Managed Harness<br/>Agent loop and session workspace"]
+        MODEL["Amazon Bedrock<br/>Nova 2 Lite"]
+        MEMORY[("AgentCore Memory<br/>Conversation context and long-term memory")]
+        IAM["IAM<br/>Application caller policy and execution roles"]
+        HARNESS <-->|"Model inference"| MODEL
+        HARNESS <-->|"Store and recall"| MEMORY
+        IAM -.-> HARNESS
+    end
+
+    UI <-->|"Chat, uploads and downloads"| WEB
+    API <--> HARNESS
+    API <-->|"Converse: image and PDF analysis"| MODEL
+    IAM -. "Authorize AWS calls" .-> API
+
+    TF["Terraform"]
+    TF -. "Configure agent, memory and tools" .-> HARNESS
+    TF -. "Provision permissions" .-> IAM
+    TF -. "Outputs synchronized to .env" .-> API
+```
+
+FastAPI calls `InvokeHarness` and streams replies to the browser. Order lookups and the clock tool execute in FastAPI through streamed tool handoffs. Image/PDF analysis supplies extracted context to the Harness.
+
+### Harness tools and storage
+
+```mermaid
+flowchart LR
+    HARNESS["AgentCore Managed Harness"]
+
+    GATEWAY["AgentCore Gateway<br/>Web Search and Web Answer"]
+    BROWSER["AgentCore Browser"]
+    CODE["Code Interpreter<br/>Isolated sandbox"]
+    WORKSPACE["Built-in tools<br/>Shell, files, planning and subagents<br/>Session workspace: /mnt/session"]
+    SKILLS[("Private S3 lab bucket<br/>Skills prefix")]
+    RECORDINGS[("Private S3 lab bucket<br/>Browser recordings prefix")]
+    LOGS["CloudWatch and X-Ray<br/>Logs, metrics and traces"]
+
+    MCP["Remote MCP services<br/>AWS Knowledge and DeepWiki"]
+    SITES["Public websites"]
+    SEARCH["Public search sources"]
+
+    HARNESS <-->|"Research"| GATEWAY
+    GATEWAY <-->|"Search and answers"| SEARCH
+    HARNESS <-->|"Remote tools"| MCP
+    HARNESS <-->|"Browse"| BROWSER
+    BROWSER <-->|"Read websites"| SITES
+    BROWSER -->|"Save recordings"| RECORDINGS
+    HARNESS <-->|"Run calculations and code"| CODE
+    HARNESS <-->|"Build projects and use files"| WORKSPACE
+    HARNESS -->|"Load skills"| SKILLS
+    HARNESS -->|"Telemetry"| LOGS
+```
+
+Terraform configures these AWS capabilities and the connections to external MCP services. Code Interpreter and the Harness session workspace have separate filesystems. FastAPI captures supported project files from the Harness workspace and stores them in PostgreSQL for authenticated downloads.
+
 ## Prerequisites
 
 - Docker Engine or Docker Desktop with Compose v2.
